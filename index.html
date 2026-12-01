@@ -96,6 +96,13 @@
             cursor: pointer;
         }
         #chat-enviar:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        /* ===== Instrucciones "Pida como más le guste" ===== */
+        .como-pedir { max-width: 900px; margin: 16px auto 0; padding: 12px 16px; text-align: center; }
+        .como-pedir-titulo { color: #4ade80; font-weight: bold; margin: 0 0 8px; }
+        .como-pedir-pasos { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+        .como-pedir-pasos div { background: rgba(255,255,255,0.06); border-radius: 8px; padding: 8px 12px; font-size: 13px; color: #ddd; }
+        .como-pedir-pasos span { margin-right: 4px; }
     </style>
 </head>
 <body>
@@ -103,6 +110,15 @@
     <header class="header">
         <h1>Tienda Don Arturo - <span>Catálogo Premium</span></h1>
     </header>
+
+    <section class="como-pedir">
+        <p class="como-pedir-titulo">Pida como más le guste</p>
+        <div class="como-pedir-pasos">
+            <div><span>🛒</span> <b>Toque</b> los productos con + y pulse <b>Finalizar pedido</b>.</div>
+            <div><span>✍️</span> <b>Escríbale</b> a Arturo qué necesita, su dirección y cómo paga.</div>
+            <div><span>🎤</span> <b>Hable</b> con Arturo: toque el micrófono y dígaselo.</div>
+        </div>
+    </section>
 
     <main class="catalogo" id="grid"></main>
 
