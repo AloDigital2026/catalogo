@@ -300,13 +300,17 @@
             chatInput.disabled = true;
             chatEnviar.disabled = true;
 
+            // Tope de espera: si el servidor no responde en 45 s, se avisa y se rehabilita la caja.
+            const controlador = new AbortController();
+            const topeEspera = setTimeout(() => controlador.abort(), 45000);
+
             const params = new URLSearchParams({
                 accion: 'hablarConArturo',
                 texto: texto,
                 historial: JSON.stringify(conversacionArturo)
             });
 
-            fetch(URL_BACKEND + '?' + params.toString())
+            fetch(URL_BACKEND + '?' + params.toString(), { signal: controlador.signal })
             .then(response => response.json())
             .then(data => {
                 if (data.status === "success") {
@@ -324,9 +328,14 @@
                 }
             })
             .catch(error => {
-                agregarMensajeChat("❌ No se pudo conectar. Intente de nuevo.", false);
+                if (error && error.name === 'AbortError') {
+                    agregarMensajeChat("⏳ Tardó demasiado en responder. Intente de nuevo en un momento o use los botones del catálogo.", false);
+                } else {
+                    agregarMensajeChat("❌ No se pudo conectar. Intente de nuevo.", false);
+                }
             })
             .finally(() => {
+                clearTimeout(topeEspera);
                 chatInput.disabled = false;
                 chatEnviar.disabled = false;
                 chatInput.focus();
