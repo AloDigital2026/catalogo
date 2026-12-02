@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -462,6 +463,7 @@
                 pedido: argumentos.pedido || '',
                 pago: argumentos.pago || 'No especificado',
                 total: argumentos.total || 0,
+                items: JSON.stringify(Array.isArray(argumentos.items) ? argumentos.items : []),
                 origen: 'Voz - Catálogo (en vivo)',
                 estado: 'Recibido',
                 notas: argumentos.notas || ''
@@ -472,8 +474,18 @@
 
             if (datos.status === 'success') {
                 pedidoYaRegistrado = true;
-                estadoArturo.innerText = `✅ Pedido #${datos.id} confirmado — Total: $${Number(argumentos.total || 0).toLocaleString('es-CO')} COP`;
-                return { resultado: 'ok', pedido_id: datos.id };
+                // Si el Apps Script devuelve el total oficial (calculado con la hoja), ese es el que vale.
+                const totalOficial = (datos.total !== undefined && datos.total !== null && Number(datos.total) > 0)
+                    ? Number(datos.total) : Number(argumentos.total || 0);
+                const porRevisar = datos.estado === 'Revisar';
+                estadoArturo.innerText = `✅ Pedido #${datos.id} confirmado — Total: $${totalOficial.toLocaleString('es-CO')} COP` +
+                    (porRevisar ? ' (la tienda confirmará algunos productos)' : '');
+                return {
+                    resultado: 'ok',
+                    pedido_id: datos.id,
+                    total_oficial: totalOficial,
+                    productos_por_confirmar: porRevisar
+                };
             } else {
                 return { resultado: 'error', mensaje: datos.message || 'No se pudo registrar el pedido' };
             }
