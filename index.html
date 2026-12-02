@@ -241,23 +241,58 @@
             });
         }
 
-        fetch('productos.json')
+        // Quita tildes, mayúsculas y espacios de más para comparar nombres de productos.
+        function claveNombre(s) {
+            return String(s || '').toLowerCase().normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+        }
+
+        // Los PRECIOS (y si el producto está disponible) se leen EN VIVO de la hoja de Don Arturo
+        // (pestaña Catálogo), igual que ya hace Doña Marina. El archivo productos.json solo aporta
+        // la lista y las fotos. Si un producto no se encuentra en la hoja por nombre, se deja el
+        // precio del archivo y se avisa en la consola del navegador (F12).
+        function aplicarPreciosDeLaHoja(lista, hoja) {
+            if (!hoja || hoja.status !== 'success' || !hoja.productos) return lista;
+            const porNombre = {};
+            hoja.productos.forEach(p => { porNombre[claveNombre(p.nombre)] = p; });
+            const resultado = [];
+            lista.forEach(prod => {
+                const enHoja = porNombre[claveNombre(prod.nombre)];
+                if (!enHoja) {
+                    console.warn('Producto sin pareja en la hoja (se deja el precio del archivo):', prod.nombre);
+                    resultado.push(prod);
+                    return;
+                }
+                if (!enHoja.disponible) return;   // marcado como no disponible en la hoja: no se muestra
+                const precioHoja = Number(enHoja.precio);
+                resultado.push(Object.assign({}, prod, { precio: precioHoja > 0 ? precioHoja : prod.precio }));
+            });
+            return resultado;
+        }
+
+        const respaldoFijo = [
+            { "id": 1, "nombre": "Leche Alquería (1 Litro)", "precio": 4900, "img": "prod_01.jpg" },
+            { "id": 2, "nombre": "Pan Tajado Bimbo Grande", "precio": 9200, "img": "prod_02.jpg" },
+            { "id": 3, "nombre": "Chocolatinas Surtidas", "precio": 3500, "img": "prod_03.jpg" },
+            { "id": 4, "nombre": "Azúcar Manuelita (1 Kg)", "precio": 4200, "img": "prod_04.jpg" },
+            { "id": 5, "nombre": "Café Sello Rojo (250g)", "precio": 6800, "img": "prod_05.jpg" },
+            { "id": 6, "nombre": "Aceite Premier (1.000 ml)", "precio": 12800, "img": "prod_06.jpg" }
+        ];
+
+        const pedidoLista = fetch('productos.json')
             .then(response => {
                 if (!response.ok) throw new Error('Error al cargar JSON');
                 return response.json();
             })
-            .then(data => mostrarProductos(data))
-            .catch(error => {
-                const respaldoFijo = [
-                    { "id": 1, "nombre": "Leche Alquería (1 Litro)", "precio": 4900, "img": "prod_01.jpg" },
-                    { "id": 2, "nombre": "Pan Tajado Bimbo Grande", "precio": 9200, "img": "prod_02.jpg" },
-                    { "id": 3, "nombre": "Chocolatinas Surtidas", "precio": 3500, "img": "prod_03.jpg" },
-                    { "id": 4, "nombre": "Azúcar Manuelita (1 Kg)", "precio": 4200, "img": "prod_04.jpg" },
-                    { "id": 5, "nombre": "Café Sello Rojo (250g)", "precio": 6800, "img": "prod_05.jpg" },
-                    { "id": 6, "nombre": "Aceite Premier (1.000 ml)", "precio": 12800, "img": "prod_06.jpg" }
-                ];
-                mostrarProductos(respaldoFijo);
-            });
+            .catch(() => respaldoFijo);
+
+        const pedidoHoja = fetch(URL_BACKEND + '?accion=obtenerCatalogoWeb')
+            .then(response => response.json())
+            .catch(() => null);
+
+        Promise.all([pedidoLista, pedidoHoja]).then(([lista, hoja]) => {
+            mostrarProductos(aplicarPreciosDeLaHoja(lista, hoja));
+        });
 
         // ===================================================================
         // CHAT DE TEXTO CON ARTURO (recuperado de la versión anterior, sin cambios)
